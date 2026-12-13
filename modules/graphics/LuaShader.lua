@@ -3,6 +3,7 @@ local UNIFORM_TYPE_INT = 1 -- includes arrays
 local UNIFORM_TYPE_FLOAT = 2 -- includes arrays
 local UNIFORM_TYPE_FLOAT_MATRIX = 3
 
+local GLSLCapabilities = require("modules/graphics/glslCapabilities")
 local glGetUniformLocation = gl.GetUniformLocation
 local glUseShader = gl.UseShader
 local glActiveShader = gl.ActiveShader
@@ -960,6 +961,13 @@ function LuaShader:Compile(suppresswarnings)
 		return false
 	end
 
+	local shaderParams, unsupportedFeature =
+		GLSLCapabilities.PrepareShader(self.shaderParams, Platform and Platform.glslVersionNum, gl.HasExtension)
+	if unsupportedFeature then
+		self:ShowError("Shader requires unsupported " .. unsupportedFeature)
+		return false
+	end
+
 	-- LuaShader:HandleIncludes is too slow. Figure out faster way.
 	--[[
 	for _, shaderType in ipairs({"vertex", "tcs", "tes", "geometry", "fragment"}) do
@@ -973,7 +981,7 @@ function LuaShader:Compile(suppresswarnings)
 ]]
 	--
 
-	local shaderObj, gl_program_id = gl.CreateShader(self.shaderParams)
+	local shaderObj, gl_program_id = gl.CreateShader(shaderParams)
 	self.shaderObj = shaderObj
 	self.gl_program_id = gl_program_id
 
